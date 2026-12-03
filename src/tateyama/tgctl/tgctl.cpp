@@ -59,7 +59,7 @@ static int tgctl_main(const std::vector<std::string>& args) { //NOLINT(readabili
 
     // simple subcommnads (start, shutdown, kill, status, diagnostic, pid, quiesce, and version)
     if (args.at(1) == "start") {
-        return static_cast<int>(tateyama::process::tgctl_start(args.at(0), true));
+        return static_cast<int>(tateyama::process::tgctl_start(true));
     }
     if (args.at(1) == "shutdown") {
         return static_cast<int>(tateyama::process::tgctl_shutdown_kill(false));
@@ -77,10 +77,10 @@ static int tgctl_main(const std::vector<std::string>& args) { //NOLINT(readabili
         return static_cast<int>(tateyama::process::tgctl_pid());
     }
     if (args.at(1) == "quiesce") {
-        return static_cast<int>(tateyama::process::tgctl_start(args.at(0), true, tateyama::framework::boot_mode::quiescent_server));
+        return static_cast<int>(tateyama::process::tgctl_start(true, tateyama::framework::boot_mode::quiescent_server));
     }
     if (args.at(1) == "version") {
-        return static_cast<int>(tateyama::version::show_version(args.at(0)));
+        return static_cast<int>(tateyama::version::show_version());
     }
 
 
@@ -105,7 +105,7 @@ static int tgctl_main(const std::vector<std::string>& args) { //NOLINT(readabili
                 auto FLAGS_monitor_previous = FLAGS_monitor;
                 FLAGS_quiet = true;
                 FLAGS_monitor = "";
-                if (tateyama::process::tgctl_start(args.at(0), true, tateyama::framework::boot_mode::maintenance_server) != tgctl::return_code::ok) {
+                if (tateyama::process::tgctl_start(true, tateyama::framework::boot_mode::maintenance_server) != tgctl::return_code::ok) {
                     if (!tateyama::process::is_running()) {
                         LOG_LP(ERROR) << "failed to start tsurugidb in maintenance_server mode";
                         return static_cast<int>(tgctl::return_code::err);
@@ -141,7 +141,7 @@ static int tgctl_main(const std::vector<std::string>& args) { //NOLINT(readabili
         FLAGS_timeout = 0;  // no timeout for 'tgctl restore xxx'
         FLAGS_quiet = true;
         int rtnv{};
-        if (tateyama::process::tgctl_start(args.at(0), true, tateyama::framework::boot_mode::maintenance_server) == tgctl::return_code::ok) {
+        if (tateyama::process::tgctl_start(true, tateyama::framework::boot_mode::maintenance_server) == tgctl::return_code::ok) {
             if (args.size() < 3) {
                 std::cerr << "need to specify restore subcommand\n" << std::flush;
                 return static_cast<int>(tateyama::tgctl::return_code::err);

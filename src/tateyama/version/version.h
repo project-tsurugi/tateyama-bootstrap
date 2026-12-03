@@ -58,9 +58,9 @@ static tgctl::return_code do_show_version(std::istream& stream, std::ostream& co
     return tgctl::return_code::err;
 }
 
-static tgctl::return_code show_version(const std::string& argv0)
+static tgctl::return_code show_version()
 {
-    auto base_path = tateyama::process::get_base_path(argv0);
+    auto base_path = tateyama::process::get_base_path();
     std::string info_file_name(info_file_name_string);
     auto info_file_path = base_path / boost::filesystem::path("lib") / boost::filesystem::path(info_file_name);
 

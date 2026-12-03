@@ -190,7 +190,7 @@ static void wait_for_signal(int){
     }
 }
 
-tgctl::return_code tgctl_start(const std::string& argv0, bool need_check, tateyama::framework::boot_mode mode) { //NOLINT(readability-function-cognitive-complexity)
+tgctl::return_code tgctl_start(bool need_check, tateyama::framework::boot_mode mode) { //NOLINT(readability-function-cognitive-complexity)
     std::unique_ptr<monitor::monitor> monitor_output{};
 
     if (!FLAGS_monitor.empty() && need_check) {
@@ -238,7 +238,7 @@ tgctl::return_code tgctl_start(const std::string& argv0, bool need_check, tateya
 
         boost::filesystem::path base_path{};
         try {
-            base_path = get_base_path(argv0);
+            base_path = get_base_path();
         } catch (tgctl::runtime_error &e) {
             std::cerr << e.what() << '\n' << std::flush;
             return tgctl::return_code::err;
