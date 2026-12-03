@@ -146,4 +146,49 @@ TEST_F(default_configuration_test, sub_directory_ignored) {
     EXPECT_FALSE(conf->get_section("default_configuration_test"));
 }
 
+TEST_F(default_configuration_test, bootstrap_value_from_file) {
+    put("example.ini", "[default_configuration_test]\nkey=value\n");
+    std::filesystem::create_directories(directory_ / "etc");
+    {
+        std::ofstream output{directory_ / "etc" / "tsurugi.ini"};
+        output << "[system]\npid_directory=/tmp\n";
+    }
+
+    auto conf = bootstrap_configuration::create_bootstrap_configuration((directory_ / "etc" / "tsurugi.ini").string(), directory_);
+
+    ASSERT_TRUE(conf.valid());
+    auto section = conf.get_configuration()->get_section("default_configuration_test");
+    ASSERT_TRUE(section);
+    EXPECT_EQ(section->get<std::string>("key"), "value");
+}
+
+TEST_F(default_configuration_test, bootstrap_value_from_file_overridden) {
+    put("example.ini", "[default_configuration_test]\nkey=value\n");
+    std::filesystem::create_directories(directory_ / "etc");
+    {
+        std::ofstream output{directory_ / "etc" / "tsurugi.ini"};
+        output << "[system]\npid_directory=/tmp\n[default_configuration_test]\nkey=overridden\n";
+    }
+
+    auto conf = bootstrap_configuration::create_bootstrap_configuration((directory_ / "etc" / "tsurugi.ini").string(), directory_);
+
+    ASSERT_TRUE(conf.valid());
+    auto section = conf.get_configuration()->get_section("default_configuration_test");
+    ASSERT_TRUE(section);
+    EXPECT_EQ(section->get<std::string>("key"), "overridden");
+}
+
+TEST_F(default_configuration_test, bootstrap_invalid_defaults) {
+    put("example.ini", "[sql]\ndefault_configuration_test=1\n");
+    std::filesystem::create_directories(directory_ / "etc");
+    {
+        std::ofstream output{directory_ / "etc" / "tsurugi.ini"};
+        output << "[system]\npid_directory=/tmp\n";
+    }
+
+    auto conf = bootstrap_configuration::create_bootstrap_configuration((directory_ / "etc" / "tsurugi.ini").string(), directory_);
+
+    EXPECT_FALSE(conf.valid());
+}
+
 }  // namespace tateyama::configuration

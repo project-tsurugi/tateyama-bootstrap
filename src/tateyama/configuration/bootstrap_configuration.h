@@ -19,8 +19,10 @@
 #include <cstdlib>
 #include <exception>
 #include <iomanip>
+#include <iostream>
 #include <sstream>
 #include <filesystem>
+#include <optional>
 
 #include <tateyama/api/configuration.h>
 
@@ -65,9 +67,18 @@ std::string default_configuration(std::filesystem::path const& directory);
 
 class bootstrap_configuration {
 public:
-    static bootstrap_configuration create_bootstrap_configuration(std::string_view file) {
+    /**
+     * @brief creates the configuration from the configuration file and the default configuration.
+     * @param file the configuration file, or empty to use TSURUGI_CONF or TSURUGI_HOME
+     * @param defaults_directory_override the default configuration directory to use instead of that of the running
+     *     installation (for tests); if not specified, that of the running installation is used
+     * @return the created configuration, which is not valid if failed
+     */
+    static bootstrap_configuration create_bootstrap_configuration(
+            std::string_view file,
+            std::optional<std::filesystem::path> const& defaults_directory_override = std::nullopt) {
         try {
-            return bootstrap_configuration(file);
+            return {file, defaults_directory_override};
         } catch (tgctl::runtime_error &e) {
             return {};
         }
@@ -97,7 +108,7 @@ private:
 
     // should create this object via create_bootstrap_configuration()
     bootstrap_configuration() = default;
-    explicit bootstrap_configuration(std::string_view fname) {
+    bootstrap_configuration(std::string_view fname, std::optional<std::filesystem::path> const& defaults_directory_override) {
         auto* env_home = getenv(ENV_HOME);
 
         // tsurugi.ini
@@ -123,7 +134,14 @@ private:
         if (std::filesystem::is_directory(conf_file_)) {
             throw tgctl::runtime_error(monitor::reason::internal, conf_file_.string() + " is a directory");
         }
-        configuration_ = tateyama::api::configuration::create_configuration(conf_file_.string(), default_configuration());
+        std::string defaults{};
+        try {
+            defaults = default_configuration(defaults_directory_override ? defaults_directory_override.value() : default_configuration_directory());
+        } catch (tgctl::runtime_error const& e) {
+            std::cerr << e.what() << '\n' << std::flush;
+            throw;
+        }
+        configuration_ = tateyama::api::configuration::create_configuration(conf_file_.string(), defaults);
         if (!configuration_) {
             valid_ = false;
             throw tgctl::runtime_error(monitor::reason::internal, conf_file_.string() + " contents are inappropriate");
