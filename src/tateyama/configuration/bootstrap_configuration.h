@@ -99,11 +99,19 @@ public:
     [[nodiscard]] std::filesystem::path conf_file() const {  // for test purpose
         return conf_file_;
     }
+    /**
+     * @brief returns the default configuration used to create this configuration.
+     * @return the default configuration in INI format
+     */
+    [[nodiscard]] std::string const& defaults() const noexcept {
+        return defaults_;
+    }
 
 private:
     std::filesystem::path conf_file_;
     std::filesystem::path lock_file_;
     std::shared_ptr<tateyama::api::configuration::whole> configuration_{};
+    std::string defaults_{};
     bool valid_{};
 
     // should create this object via create_bootstrap_configuration()
@@ -134,14 +142,13 @@ private:
         if (std::filesystem::is_directory(conf_file_)) {
             throw tgctl::runtime_error(monitor::reason::internal, conf_file_.string() + " is a directory");
         }
-        std::string defaults{};
         try {
-            defaults = default_configuration(defaults_directory_override ? defaults_directory_override.value() : default_configuration_directory());
+            defaults_ = default_configuration(defaults_directory_override ? defaults_directory_override.value() : default_configuration_directory());
         } catch (tgctl::runtime_error const& e) {
             std::cerr << e.what() << '\n' << std::flush;
             throw;
         }
-        configuration_ = tateyama::api::configuration::create_configuration(conf_file_.string(), defaults);
+        configuration_ = tateyama::api::configuration::create_configuration(conf_file_.string(), defaults_);
         if (!configuration_) {
             valid_ = false;
             throw tgctl::runtime_error(monitor::reason::internal, conf_file_.string() + " contents are inappropriate");

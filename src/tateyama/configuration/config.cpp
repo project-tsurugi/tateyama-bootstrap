@@ -76,7 +76,7 @@ tgctl::return_code config() {  // NOLINT(readability-function-cognitive-complexi
     boost::property_tree::ptree default_tree;
     std::map<std::string, std::set<std::string>> attributes{};
 
-    std::string default_configuration_string{default_configuration()};
+    std::string const& default_configuration_string = bootstrap_configuration.defaults();
     std::istringstream default_iss(default_configuration_string);
     boost::property_tree::read_ini(default_iss, default_tree);
 
@@ -141,8 +141,18 @@ tgctl::return_code config_defaults() {
         monitor_output->start();
     }
 
+    std::string default_configuration_string{};
+    try {
+        default_configuration_string = default_configuration(default_configuration_directory());
+    } catch (tgctl::runtime_error &ex) {
+        auto reason = ex.code();
+        std::cerr << "error: reason = " << to_string_view(reason) << ", detail = '" << ex.what() << "'\n" << std::flush;
+        if (monitor_output) {
+            monitor_output->finish(reason);
+        }
+        return tateyama::tgctl::return_code::err;
+    }
     boost::property_tree::ptree default_tree;
-    std::string default_configuration_string{default_configuration()};
     std::istringstream default_iss(default_configuration_string);
     boost::property_tree::read_ini(default_iss, default_tree);
 
