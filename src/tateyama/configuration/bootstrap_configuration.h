@@ -34,7 +34,34 @@ static const std::string_view PID_FILE_PREFIX = "tsurugi";
 static const char *ENV_CONF = "TSURUGI_CONF";  // NOLINT
 static const char *ENV_HOME = "TSURUGI_HOME";  // NOLINT
 static const std::filesystem::path HOME_CONF_FILE = std::filesystem::path("var/etc/tsurugi.ini");  // NOLINT
+static const std::filesystem::path DEFAULTS_DIRECTORY = std::filesystem::path("share/tsurugi/defaults");  // NOLINT
+static constexpr std::string_view DEFAULTS_FILE_EXTENSION = ".ini";
+
+/**
+ * @brief returns the built-in default configuration.
+ * @return the built-in default configuration in INI format
+ */
 std::string_view default_configuration();
+
+/**
+ * @brief returns the default configuration directory of the running installation.
+ * @return the default configuration directory (DEFAULTS_DIRECTORY under the installation directory)
+ * @throws tgctl::runtime_error if the installation directory cannot be determined
+ */
+std::filesystem::path default_configuration_directory();
+
+/**
+ * @brief returns the default configuration, which consists of the built-in one and the default configuration files.
+ * @details The default configuration files are the regular files whose names end with DEFAULTS_FILE_EXTENSION (".ini")
+ *     in the given directory, read in the order of their names. Other entries, including sub-directories, are ignored.
+ *     If the directory does not exist, this returns the built-in default configuration.
+ * @param directory the default configuration directory
+ * @return the default configuration in INI format
+ * @throws tgctl::runtime_error if the directory exists but cannot be read as a directory,
+ *     or if a default configuration file cannot be read, is not in valid INI format, has a key outside of sections,
+ *     or has a section that is also defined in the built-in default configuration or in another default configuration file
+ */
+std::string default_configuration(std::filesystem::path const& directory);
 
 class bootstrap_configuration {
 public:

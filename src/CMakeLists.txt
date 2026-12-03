@@ -36,6 +36,7 @@ target_link_libraries(server
         PRIVATE yugawara
         PRIVATE glog::glog
         PRIVATE gflags::gflags
+        PRIVATE Boost::filesystem
         PRIVATE pthread
         PRIVATE rt
         PRIVATE crypto
