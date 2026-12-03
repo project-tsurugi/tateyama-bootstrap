@@ -101,4 +101,29 @@ TEST_F(config_test, monitor) {
     EXPECT_EQ(rv, 1);
 }
 
+TEST_F(config_test, defaults) {
+    std::string command;
+    command = "tgctl config defaults --conf ";
+    command += helper_->conf_file_path();
+
+    std::stringstream ss;
+    do_test(command, ss);
+
+    EXPECT_TRUE(ss.str().find("[system]") != std::string::npos);
+    EXPECT_TRUE(ss.str().find("pid_directory=/var/lock") != std::string::npos);
+    EXPECT_TRUE(ss.str().find("pid_directory-for-test") == std::string::npos);
+}
+
+TEST_F(config_test, defaults_without_configuration_file) {
+    unsetenv("TSURUGI_CONF");
+    unsetenv("TSURUGI_HOME");
+    std::string command;
+    command = "tgctl config defaults";
+
+    std::stringstream ss;
+    do_test(command, ss);
+
+    EXPECT_TRUE(ss.str().find("pid_directory=/var/lock") != std::string::npos);
+}
+
 }  // namespace tateyama::configuration

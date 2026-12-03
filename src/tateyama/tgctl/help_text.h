@@ -173,6 +173,12 @@ static constexpr std::string_view help_text {  // NOLINT
 "        none\n"
 "    <options>\n"
 "        --show-dev : Include configuration settings for developers into the display.\n"
+"\n"
+"  config defaults : Display a list of the default values of Tsurugi database configuration settings\n"
+"    <args>\n"
+"        none\n"
+"    <options>\n"
+"        --show-dev : Include configuration settings for developers into the display.\n"
 };
 
 } // tateyama::tgctl

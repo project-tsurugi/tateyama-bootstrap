@@ -327,7 +327,14 @@ static int tgctl_main(const std::vector<std::string>& args) { //NOLINT(readabili
 
     // config
     if (args.at(1) == "config") {
-        return static_cast<int>(tateyama::configuration::config());
+        if (args.size() < 3) {
+            return static_cast<int>(tateyama::configuration::config());
+        }
+        if (args.at(2) == "defaults") {
+            return static_cast<int>(tateyama::configuration::config_defaults());
+        }
+        std::cerr << "unknown config sub command '" << args.at(2) << "'\n" << std::flush;
+        return static_cast<int>(tateyama::tgctl::return_code::err);
     }
 
     std::cerr << "unknown command '" << args.at(1) << "'\n" << std::flush;

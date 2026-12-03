@@ -130,5 +130,6 @@ private:
 };
 
 tgctl::return_code config();
+tgctl::return_code config_defaults();
 
 } // namespace tateyama::configuration
