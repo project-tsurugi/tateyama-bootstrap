@@ -22,6 +22,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <sstream>
 
 #include "tateyama/tgctl/runtime_error.h"
 
@@ -40,13 +41,17 @@ class proc_mutex {
         if (create_file) {
             if ((fd_ = open(lock_file_.generic_string().c_str(), O_RDWR | O_CREAT, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH)) < 0) {  // NOLINT
                 if (throw_exception) {
-                    throw tgctl::runtime_error(monitor::reason::internal, "cannot create brand new lock file");
+                    std::ostringstream sstream;
+                    sstream << "cannot create brand new lock file, errno = " << errno;
+                    throw tgctl::runtime_error(monitor::reason::internal, sstream.str());
                 }
             }
         } else {
             if ((fd_ = open(lock_file_.generic_string().c_str(), O_RDWR)) < 0) {  // NOLINT
                 if (throw_exception) {
-                    throw tgctl::runtime_error(monitor::reason::internal, "the lock file does not exist");
+                    std::ostringstream sstream;
+                    sstream << "the lock file does not exist, errno = " << errno;
+                    throw tgctl::runtime_error(monitor::reason::internal, sstream.str());
                 }
             }
         }
@@ -75,13 +80,17 @@ class proc_mutex {
         std::unique_lock<std::mutex> lock(mtx_);
 
         if (ftruncate(fd_, 0) < 0) {
-            throw tgctl::runtime_error(monitor::reason::internal, "cannot truncate the lock file");
+            std::ostringstream sstream;
+            sstream << "cannot truncate the lock file, errno = " << errno;
+            throw tgctl::runtime_error(monitor::reason::internal, sstream.str());
         }
         if (flock(fd_, LOCK_EX | LOCK_NB) == 0) {  // NOLINT
             owner_ = true;
             return;
         }
-        throw tgctl::runtime_error(monitor::reason::internal, "cannot lock the lock file");
+        std::ostringstream sstream;
+        sstream << "cannot lock the lock file, errno = " << errno;
+        throw tgctl::runtime_error(monitor::reason::internal, sstream.str());
     }
     void unlock(bool has_lock = false) const {
         std::unique_lock<std::mutex> lock(mtx_, std::defer_lock);
@@ -93,7 +102,9 @@ class proc_mutex {
     void fill_contents() const {
         std::string pid = std::to_string(getpid());
         if (write(fd_, pid.data(), pid.length()) < 0) {
-            throw tgctl::runtime_error(monitor::reason::internal, "write error");
+            std::ostringstream sstream;
+            sstream << "write error, errno = " << errno;
+            throw tgctl::runtime_error(monitor::reason::internal, sstream.str());
         }
     }
 
