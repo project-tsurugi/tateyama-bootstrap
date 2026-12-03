@@ -110,17 +110,18 @@ tgctl::return_code config() {  // NOLINT(readability-function-cognitive-complexi
 
     auto conf = bootstrap_configuration.get_configuration();
     for (auto& em: attributes) {
-        auto section = conf->get_section(em.first);
-        if (!FLAGS_quiet) {
-            std::cout << "[" << em.first << "]\n";
-        }
-        for (auto& es : em.second) {
-            if (auto opt = section->get<std::string>(es); opt) {
-                if (!FLAGS_quiet) {
-                    std::cout << "    " << es << "=" << opt.value() << "\n";
-                }
-                if (monitor_output) {
-                    monitor_output->config_item(em.first, es, opt.value());
+        if (auto section = conf->get_section(em.first); section) {
+            if (!FLAGS_quiet) {
+                std::cout << "[" << em.first << "]\n";
+            }
+            for (auto& es : em.second) {
+                if (auto opt = section->get<std::string>(es); opt) {
+                    if (!FLAGS_quiet) {
+                        std::cout << "    " << es << "=" << opt.value() << "\n";
+                    }
+                    if (monitor_output) {
+                        monitor_output->config_item(em.first, es, opt.value());
+                    }
                 }
             }
         }
