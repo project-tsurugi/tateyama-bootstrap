@@ -19,8 +19,10 @@
 #include <cstdlib>
 #include <exception>
 #include <iomanip>
+#include <iostream>
 #include <sstream>
 #include <filesystem>
+#include <optional>
 
 #include <tateyama/api/configuration.h>
 
@@ -34,13 +36,49 @@ static const std::string_view PID_FILE_PREFIX = "tsurugi";
 static const char *ENV_CONF = "TSURUGI_CONF";  // NOLINT
 static const char *ENV_HOME = "TSURUGI_HOME";  // NOLINT
 static const std::filesystem::path HOME_CONF_FILE = std::filesystem::path("var/etc/tsurugi.ini");  // NOLINT
+static const std::filesystem::path DEFAULTS_DIRECTORY = std::filesystem::path("share/tsurugi/defaults");  // NOLINT
+static constexpr std::string_view DEFAULTS_FILE_EXTENSION = ".ini";
+
+/**
+ * @brief returns the built-in default configuration.
+ * @return the built-in default configuration in INI format
+ */
 std::string_view default_configuration();
+
+/**
+ * @brief returns the default configuration directory of the running installation.
+ * @return the default configuration directory (DEFAULTS_DIRECTORY under the installation directory)
+ * @throws tgctl::runtime_error if the installation directory cannot be determined
+ */
+std::filesystem::path default_configuration_directory();
+
+/**
+ * @brief returns the default configuration, which consists of the built-in one and the default configuration files.
+ * @details The default configuration files are the regular files whose names end with DEFAULTS_FILE_EXTENSION (".ini")
+ *     in the given directory, read in the order of their names. Other entries, including sub-directories, are ignored.
+ *     If the directory does not exist, this returns the built-in default configuration.
+ * @param directory the default configuration directory
+ * @return the default configuration in INI format
+ * @throws tgctl::runtime_error if the directory exists but cannot be read as a directory,
+ *     or if a default configuration file cannot be read, is not in valid INI format, has a key outside of sections,
+ *     or has a section that is also defined in the built-in default configuration or in another default configuration file
+ */
+std::string default_configuration(std::filesystem::path const& directory);
 
 class bootstrap_configuration {
 public:
-    static bootstrap_configuration create_bootstrap_configuration(std::string_view file) {
+    /**
+     * @brief creates the configuration from the configuration file and the default configuration.
+     * @param file the configuration file, or empty to use TSURUGI_CONF or TSURUGI_HOME
+     * @param defaults_directory_override the default configuration directory to use instead of that of the running
+     *     installation (for tests); if not specified, that of the running installation is used
+     * @return the created configuration, which is not valid if failed
+     */
+    static bootstrap_configuration create_bootstrap_configuration(
+            std::string_view file,
+            std::optional<std::filesystem::path> const& defaults_directory_override = std::nullopt) {
         try {
-            return bootstrap_configuration(file);
+            return {file, defaults_directory_override};
         } catch (tgctl::runtime_error &e) {
             return {};
         }
@@ -61,16 +99,24 @@ public:
     [[nodiscard]] std::filesystem::path conf_file() const {  // for test purpose
         return conf_file_;
     }
+    /**
+     * @brief returns the default configuration used to create this configuration.
+     * @return the default configuration in INI format
+     */
+    [[nodiscard]] std::string const& defaults() const noexcept {
+        return defaults_;
+    }
 
 private:
     std::filesystem::path conf_file_;
     std::filesystem::path lock_file_;
     std::shared_ptr<tateyama::api::configuration::whole> configuration_{};
+    std::string defaults_{};
     bool valid_{};
 
     // should create this object via create_bootstrap_configuration()
     bootstrap_configuration() = default;
-    explicit bootstrap_configuration(std::string_view fname) {
+    bootstrap_configuration(std::string_view fname, std::optional<std::filesystem::path> const& defaults_directory_override) {
         auto* env_home = getenv(ENV_HOME);
 
         // tsurugi.ini
@@ -96,7 +142,13 @@ private:
         if (std::filesystem::is_directory(conf_file_)) {
             throw tgctl::runtime_error(monitor::reason::internal, conf_file_.string() + " is a directory");
         }
-        configuration_ = tateyama::api::configuration::create_configuration(conf_file_.string(), default_configuration());
+        try {
+            defaults_ = default_configuration(defaults_directory_override ? defaults_directory_override.value() : default_configuration_directory());
+        } catch (tgctl::runtime_error const& e) {
+            std::cerr << e.what() << '\n' << std::flush;
+            throw;
+        }
+        configuration_ = tateyama::api::configuration::create_configuration(conf_file_.string(), defaults_);
         if (!configuration_) {
             valid_ = false;
             throw tgctl::runtime_error(monitor::reason::internal, conf_file_.string() + " contents are inappropriate");
@@ -130,5 +182,6 @@ private:
 };
 
 tgctl::return_code config();
+tgctl::return_code config_defaults();
 
 } // namespace tateyama::configuration

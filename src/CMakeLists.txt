@@ -36,6 +36,7 @@ target_link_libraries(server
         PRIVATE yugawara
         PRIVATE glog::glog
         PRIVATE gflags::gflags
+        PRIVATE Boost::filesystem
         PRIVATE pthread
         PRIVATE rt
         PRIVATE crypto
@@ -166,6 +167,9 @@ target_link_libraries(tgctl
 set_compile_options(tgctl)
 
 install_custom(tgctl ${export_name})
+
+# the directory of the default configuration files (see DEFAULTS_DIRECTORY in bootstrap_configuration.h)
+install(DIRECTORY DESTINATION share/tsurugi/defaults)
 
 # for tests
 file(GLOB LIB_FOR_TESTS_SOURCES

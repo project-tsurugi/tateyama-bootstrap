@@ -76,7 +76,7 @@ tgctl::return_code config() {  // NOLINT(readability-function-cognitive-complexi
     boost::property_tree::ptree default_tree;
     std::map<std::string, std::set<std::string>> attributes{};
 
-    std::string default_configuration_string{default_configuration()};
+    std::string const& default_configuration_string = bootstrap_configuration.defaults();
     std::istringstream default_iss(default_configuration_string);
     boost::property_tree::read_ini(default_iss, default_tree);
 
@@ -132,5 +132,58 @@ tgctl::return_code config() {  // NOLINT(readability-function-cognitive-complexi
     }
     return tgctl::return_code::ok;
 };
+
+tgctl::return_code config_defaults() {
+    std::unique_ptr<monitor::monitor> monitor_output{};
+
+    if (!FLAGS_monitor.empty()) {
+        monitor_output = std::make_unique<monitor::monitor>(FLAGS_monitor);
+        monitor_output->start();
+    }
+
+    std::string default_configuration_string{};
+    try {
+        default_configuration_string = default_configuration(default_configuration_directory());
+    } catch (tgctl::runtime_error &ex) {
+        auto reason = ex.code();
+        std::cerr << "error: reason = " << to_string_view(reason) << ", detail = '" << ex.what() << "'\n" << std::flush;
+        if (monitor_output) {
+            monitor_output->finish(reason);
+        }
+        return tateyama::tgctl::return_code::err;
+    }
+    boost::property_tree::ptree default_tree;
+    std::istringstream default_iss(default_configuration_string);
+    boost::property_tree::read_ini(default_iss, default_tree);
+
+    std::map<std::string, std::map<std::string, std::string>> attributes{};
+    for (auto& [section_name, section] : default_tree) {
+        auto& items = attributes[section_name];
+        for (auto& [name, value] : section) {
+            if (FLAGS_show_dev || (name.substr(0, 4) != "dev_")) {
+                items.emplace(name, value.data());
+            }
+        }
+    }
+
+    for (auto& [section_name, items]: attributes) {
+        if (!FLAGS_quiet) {
+            std::cout << "[" << section_name << "]\n";
+        }
+        for (auto& [name, value] : items) {
+            if (!FLAGS_quiet) {
+                std::cout << "    " << name << "=" << value << "\n";
+            }
+            if (monitor_output) {
+                monitor_output->config_item(section_name, name, value);
+            }
+        }
+    }
+
+    if (monitor_output) {
+        monitor_output->finish(tateyama::monitor::reason::absent);
+    }
+    return tgctl::return_code::ok;
+}
 
 } // tateyama::api::configuration

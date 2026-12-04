@@ -14,7 +14,20 @@
  * limitations under the License.
  */
 
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <sstream>
+#include <string>
 #include <string_view>
+#include <vector>
+
+#include <boost/property_tree/ini_parser.hpp>
+#include <boost/property_tree/ptree.hpp>
+
+#include "tateyama/process/base_path.h"
+#include "bootstrap_configuration.h"
 
 namespace tateyama::configuration {
 
@@ -195,6 +208,86 @@ static constexpr std::string_view default_configuration {  // NOLINT
 
 std::string_view default_configuration() {
     return details::default_configuration;
+}
+
+std::filesystem::path default_configuration_directory() {
+    return std::filesystem::path(process::get_base_path().string()) / DEFAULTS_DIRECTORY;
+}
+
+std::string default_configuration(std::filesystem::path const& directory) {
+    std::string result{default_configuration()};
+
+    // section name -> where the section is defined
+    std::map<std::string, std::string> section_owners{};
+    {
+        boost::property_tree::ptree tree{};
+        std::istringstream stream{result};
+        boost::property_tree::read_ini(stream, tree);
+        for (auto&& [name, section] : tree) {
+            section_owners.emplace(name, "the built-in default configuration");
+        }
+    }
+
+    std::error_code error{};
+    auto directory_status = std::filesystem::status(directory, error);
+    if (directory_status.type() == std::filesystem::file_type::not_found) {
+        return result;
+    }
+    if (error || !std::filesystem::is_directory(directory_status)) {
+        throw tgctl::runtime_error(monitor::reason::internal, "cannot read the default configuration directory: " + directory.string());
+    }
+
+    std::vector<std::filesystem::path> files{};
+    std::filesystem::directory_iterator iter{directory, error};
+    for (; !error && iter != std::filesystem::directory_iterator{}; iter.increment(error)) {
+        auto const& entry = *iter;
+        std::error_code entry_error{};
+        if (entry.path().extension() != DEFAULTS_FILE_EXTENSION) {
+            continue;
+        }
+        if (!entry.is_regular_file(entry_error) && !entry_error) {
+            // ignore directories, sockets, FIFOs, etc. (symbolic links are followed);
+            // broken entries are kept so that reading them reports an error
+            continue;
+        }
+        files.emplace_back(entry.path());
+    }
+    if (error) {
+        throw tgctl::runtime_error(monitor::reason::internal, "cannot read the default configuration directory: " + directory.string());
+    }
+    std::sort(files.begin(), files.end());
+
+    for (auto&& file : files) {
+        std::ifstream input{file};
+        std::stringstream content{};
+        content << input.rdbuf();
+        if (input.bad() || !input.is_open()) {
+            throw tgctl::runtime_error(monitor::reason::internal, "cannot read the default configuration file: " + file.string());
+        }
+        boost::property_tree::ptree tree{};
+        try {
+            std::istringstream stream{content.str()};
+            boost::property_tree::read_ini(stream, tree);
+        } catch (boost::property_tree::ini_parser_error const& e) {
+            throw tgctl::runtime_error(monitor::reason::internal,
+                "invalid default configuration file: " + file.string() + ", line " + std::to_string(e.line()) + ": " + e.message());
+        }
+        for (auto&& [name, section] : tree) {
+            if (section.empty()) {
+                // a key outside of sections, which would be merged into the preceding section
+                throw tgctl::runtime_error(monitor::reason::internal,
+                    "invalid default configuration file: " + file.string() + ": '" + name + "' is not in any section");
+            }
+            if (auto [it, inserted] = section_owners.emplace(name, file.string()); !inserted) {
+                throw tgctl::runtime_error(monitor::reason::internal,
+                    "section '" + name + "' in the default configuration file " + file.string() + " is already defined in " + it->second);
+            }
+        }
+        result += "\n";
+        result += content.str();
+        result += "\n";
+    }
+    return result;
 }
 
 } // tateyama::api::configuration
