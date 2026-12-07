@@ -75,7 +75,7 @@ static constexpr std::string_view default_configuration {  // NOLINT
         "dev_enable_disjunction_range_hinting=true\n"
         "dev_apply_max_polls=0\n"
         "dev_enable_maintenance_thread=true\n"
-        "dev_maintenance_interval_ms=0\n"
+        "dev_maintenance_interval_ms=100\n"
         "dev_enable_truncate=true\n"
         "dev_enable_scan_limit=true\n"
         "dev_enable_ordered_scan=true\n"
