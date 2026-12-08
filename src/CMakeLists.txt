@@ -32,6 +32,7 @@ target_link_libraries(server
         PRIVATE api
         PRIVATE ${jogasaki_engine}
         PRIVATE ${tateyama_engine}
+        PRIVATE sharksfin-${SHARKSFIN_IMPLEMENTATION}
         PRIVATE takatori
         PRIVATE yugawara
         PRIVATE glog::glog
