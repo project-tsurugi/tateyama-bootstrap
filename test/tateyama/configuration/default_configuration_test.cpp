@@ -74,7 +74,7 @@ TEST_F(default_configuration_test, value_from_file_overridden) {
 }
 
 TEST_F(default_configuration_test, duplicate_with_built_in) {
-    put("example.ini", "[sql]\ndefault_configuration_test=1\n");
+    put("example.ini", "[system]\ndefault_configuration_test=1\n");
 
     EXPECT_THROW(default_configuration(directory_), tgctl::runtime_error);
 }
@@ -179,7 +179,7 @@ TEST_F(default_configuration_test, bootstrap_value_from_file_overridden) {
 }
 
 TEST_F(default_configuration_test, bootstrap_invalid_defaults) {
-    put("example.ini", "[sql]\ndefault_configuration_test=1\n");
+    put("example.ini", "[system]\ndefault_configuration_test=1\n");
     std::filesystem::create_directories(directory_ / "etc");
     {
         std::ofstream output{directory_ / "etc" / "tsurugi.ini"};
