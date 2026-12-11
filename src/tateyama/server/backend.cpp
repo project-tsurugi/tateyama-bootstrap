@@ -20,6 +20,7 @@
 #include <chrono>
 #include <csignal>
 #include <cstdlib>
+#include <filesystem>
 
 #define BOOST_BIND_GLOBAL_PLACEHOLDERS  // to retain the current behavior
 #include <boost/property_tree/json_parser.hpp>  // for printing out the configuration
@@ -28,6 +29,7 @@
 #include <glog/logging.h>
 
 #include <tateyama/framework/server.h>
+#include <tateyama/framework/additional_components.h>
 #include <tateyama/status/resource/bridge.h>
 #include <tateyama/diagnostic/resource/diagnostic_resource.h>
 
@@ -40,6 +42,8 @@
 
 #include "tateyama/process/proc_mutex.h"
 #include "tateyama/configuration/bootstrap_configuration.h"
+#include "tateyama/configuration/additional_libraries.h"
+#include "tateyama/process/base_path.h"
 #include "tateyama/tgctl/runtime_error.h"
 #include "server.h"
 #include "utils.h"
@@ -165,6 +169,21 @@ static int backend_main(int argc, char **argv) {
 
     tgsv.add_resource(std::make_shared<jogasaki::api::kvsservice::resource>());
     tgsv.add_service(std::make_shared<jogasaki::api::kvsservice::service>());
+
+    // additional components
+    try {
+        auto library_directory = std::filesystem::path(process::get_base_path().string()) / configuration::ADDITIONAL_LIBRARY_DIRECTORY;
+        auto libraries = configuration::additional_libraries(bst_conf.defaults(), *conf, library_directory);
+        framework::add_additional_components(tgsv, libraries);
+    } catch (std::exception const& e) {
+        // the loader has logged the library that failed, except for std::bad_alloc; the other errors are reported only here
+        LOG(ERROR) << "Starting server failed due to an error in loading additional components: " << e.what();
+        exit(1);
+    } catch (...) {
+        // the loader has logged the library that failed
+        LOG(ERROR) << "Starting server failed due to an error in loading additional components: unknown exception";
+        exit(1);
+    }
 
     // status_info
     auto status_info = tgsv.find_resource<tateyama::status_info::resource::bridge>();
