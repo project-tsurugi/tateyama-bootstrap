@@ -19,7 +19,7 @@ cmake --build . --target install
 The following files are installed under the installation directory:
 
 * `lib/libtsurugi-example-component.so` - the additional library
-* `share/tsurugi/defaults/example-component.ini` - the default configuration file, whose `dev_additional_library` refers to the library above
+* `share/tsurugi/defaults/example_component.ini` - the default configuration file, whose `dev_additional_library` refers to the library above
 
 The example is installed as part of the CMake component `Examples`.
 To install only the example from an existing build directory (for example, the one used by the Tsurugi installer), enable `INSTALL_EXAMPLES`, build the example, and install the component:

@@ -27,7 +27,7 @@ if (INSTALL_EXAMPLES)
     )
     install(
         FILES
-            example-component.ini
+            example_component.ini
         DESTINATION share/tsurugi/defaults
         COMPONENT Examples
     )
