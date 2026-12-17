@@ -52,6 +52,7 @@ file(GLOB SRCS
         "tateyama/transport/*_test.cpp"
         "tateyama/authentication/*_test.cpp"
         ${CMAKE_SOURCE_DIR}/src/tateyama/configuration/bootstrap_configuration.cpp
+        ${CMAKE_SOURCE_DIR}/src/tateyama/configuration/additional_libraries.cpp
 )
 if (ENABLE_ALTIMETER)
     file(GLOB ALTIMETER_SRCS
