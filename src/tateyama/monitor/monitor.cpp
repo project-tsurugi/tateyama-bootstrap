@@ -13,12 +13,38 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+#include <array>
 #include <ctime>
 #include <iostream>
 
 #include "monitor.h"
 
 namespace tateyama::monitor {
+
+std::ostream& operator<<(std::ostream& os, const json_escaped& value) {
+    static constexpr std::array<char, 16> hex{'0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
+    for (char ch : value.value_) {
+        switch (ch) {
+        case '"': os << R"(\")"; break;
+        case '\\': os << R"(\\)"; break;
+        case '\b': os << R"(\b)"; break;
+        case '\f': os << R"(\f)"; break;
+        case '\n': os << R"(\n)"; break;
+        case '\r': os << R"(\r)"; break;
+        case '\t': os << R"(\t)"; break;
+        default: {
+            auto uch = static_cast<unsigned char>(ch);
+            if (uch < 0x20U || uch == 0x7fU) {
+                os << R"(\u00)" << hex.at(uch >> 4U) << hex.at(uch & 0x0fU);
+            } else {
+                os << ch;
+            }
+            break;
+        }
+        }
+    }
+    return os;
+}
 
 monitor::monitor(std::string& file_name) : strm_(fstrm_), is_filestream_(true) {
     fstrm_.open(file_name, std::ios_base::out | std::ios_base::trunc);
@@ -71,27 +97,27 @@ void monitor::session_info(std::string_view session_id,
                            std::string_view connection_info) {
     strm_ << "{ " << TIME_STAMP << time(nullptr) << ", "
           << KIND_DATA << ", " << FORMAT_SESSION_INFO << ", "
-          << SESSION_ID << "\":" << session_id << "\" , "
-          << LABEL << label << "\", "
-          << APPLICATION << application << "\", "
-          << USER << user << "\", "
-          << START_AT << start_at << "\", "
-          << CONNECTION_TYPE << connection_type << "\", "
-          << CONNECTION_INFO << connection_info << "\" }\n";
+          << SESSION_ID << "\":" << json_escaped(session_id) << "\" , "
+          << LABEL << json_escaped(label) << "\", "
+          << APPLICATION << json_escaped(application) << "\", "
+          << USER << json_escaped(user) << "\", "
+          << START_AT << json_escaped(start_at) << "\", "
+          << CONNECTION_TYPE << json_escaped(connection_type) << "\", "
+          << CONNECTION_INFO << json_escaped(connection_info) << "\" }\n";
     strm_.flush();
 }
 
 void monitor::dbstats_description(std::string_view data) {
     strm_ << "{ " << TIME_STAMP << time(nullptr) << ", "
           << KIND_DATA << ", " << FORMAT_DBSTATS_DESCRIPTION << ", "
-          << METRICS << data << "\" }\n";
+          << METRICS << json_escaped(data) << "\" }\n";
     strm_.flush();
 }
 
 void monitor::dbstats(std::string_view data) {
     strm_ << "{ " << TIME_STAMP << time(nullptr) << ", "
           << KIND_DATA << ", " << FORMAT_DBSTATS << ", "
-          << METRICS << data << "\" }\n";
+          << METRICS << json_escaped(data) << "\" }\n";
     strm_.flush();
 }
 
@@ -100,9 +126,9 @@ void monitor::config_item(std::string_view section,
                           std::string_view value) {
     strm_ << "{ " << TIME_STAMP << time(nullptr) << ", "
           << KIND_DATA << ", " << FORMAT_CONFIG << ", "
-          << SECTION << section << "\", "
-          << KEY << key << "\", "
-          << VALUE << value << "\" }\n";
+          << SECTION << json_escaped(section) << "\", "
+          << KEY << json_escaped(key) << "\", "
+          << VALUE << json_escaped(value) << "\" }\n";
     strm_.flush();
 }
 

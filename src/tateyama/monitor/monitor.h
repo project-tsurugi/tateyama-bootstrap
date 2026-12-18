@@ -26,6 +26,22 @@
 
 namespace tateyama::monitor {
 
+/**
+ * @brief a string value to be written as the contents of a JSON string.
+ * @details writing it to a stream escapes '"', '\\' and the control characters, so that the value can be
+ * put between the double quotes of a JSON string whatever characters it contains.
+ * The other characters, including the bytes of multi-byte UTF-8 characters, are written as they are.
+ */
+class json_escaped {
+public:
+    explicit json_escaped(std::string_view value) noexcept : value_(value) {}
+
+    friend std::ostream& operator<<(std::ostream& os, const json_escaped& value);
+
+private:
+    std::string_view value_;
+};
+
 class monitor {
 public:
     explicit monitor(std::string& file_name);

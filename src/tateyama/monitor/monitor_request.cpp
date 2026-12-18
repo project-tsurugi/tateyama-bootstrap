@@ -39,7 +39,7 @@ void monitor::request_list(std::size_t session_id,
 void monitor::request_payload(std::string_view payload) {
     strm_ << "{ " << TIME_STAMP << time(nullptr) << ", "
           << KIND_DATA << ", " << FORMAT_REQUEST_PAYLOAD << ", "
-          << PAYLOAD << payload
+          << PAYLOAD << json_escaped(payload)
           << "\" }\n";
     strm_.flush();
 }
@@ -48,10 +48,10 @@ void monitor::request_extract_sql(const std::optional<std::string>& transacion_i
     strm_ << "{ " << TIME_STAMP << time(nullptr) << ", "
           << KIND_DATA << ", " << FORMAT_REQUEST_EXTRACT_SQL;
     if (transacion_id) {
-        strm_ << ", " << TRANSACTION_ID << transacion_id.value() << "\"";
+        strm_ << ", " << TRANSACTION_ID << json_escaped(transacion_id.value()) << "\"";
     }
     if (sql) {
-        strm_ << ", " << SQL << sql.value() << "\", " << TYPE << to_string_view(identify_sql_type(sql.value())) << "\"";;
+        strm_ << ", " << SQL << json_escaped(sql.value()) << "\", " << TYPE << to_string_view(identify_sql_type(sql.value())) << "\"";;
     }
     strm_ << " }\n";
     strm_.flush();

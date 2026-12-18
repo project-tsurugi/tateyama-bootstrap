@@ -38,7 +38,7 @@ TEST_F(monitor_request_test, list) {
 
     std::string result = ss_.str();
     std::cout << result << std::endl;
-    EXPECT_TRUE(validate_json(result));
+    EXPECT_TRUE(validate_json_regular(result));
     EXPECT_NE(std::string::npos, result.find(": 123,"));
     EXPECT_NE(std::string::npos, result.find(": 456,"));
     EXPECT_NE(std::string::npos, result.find(": 789,"));
@@ -51,7 +51,7 @@ TEST_F(monitor_request_test, payload) {
 
     std::string result = ss_.str();
     std::cout << result << std::endl;
-    EXPECT_TRUE(validate_json(result));
+    EXPECT_TRUE(validate_json_regular(result));
     EXPECT_NE(std::string::npos, result.find(R"(: "abcdef" )"));
 }
 
@@ -62,7 +62,7 @@ TEST_F(monitor_request_test, sql_n_n) {
     monitor_->request_extract_sql(transaction_id, sql);
     std::string result = ss_.str();
     std::cout << result << std::endl;
-    EXPECT_TRUE(validate_json(result));
+    EXPECT_TRUE(validate_json_regular(result));
     EXPECT_EQ(std::string::npos, result.find(tateyama::monitor::TRANSACTION_ID));
     EXPECT_EQ(std::string::npos, result.find(tateyama::monitor::SQL));
 }
@@ -75,7 +75,7 @@ TEST_F(monitor_request_test, sql_t_n) {
     monitor_->request_extract_sql(transaction_id, sql);
     std::string result = ss_.str();
     std::cout << result << std::endl;
-    EXPECT_TRUE(validate_json(result));
+    EXPECT_TRUE(validate_json_regular(result));
     EXPECT_NE(std::string::npos, result.find(tateyama::monitor::TRANSACTION_ID));
     EXPECT_NE(std::string::npos, result.find(R"( "TID-xxxx")"));
     EXPECT_EQ(std::string::npos, result.find(tateyama::monitor::SQL));
@@ -89,7 +89,7 @@ TEST_F(monitor_request_test, sql_n_s) {
     monitor_->request_extract_sql(transaction_id, sql);
     std::string result = ss_.str();
     std::cout << result << std::endl;
-    EXPECT_TRUE(validate_json(result));
+    EXPECT_TRUE(validate_json_regular(result));
     EXPECT_EQ(std::string::npos, result.find(tateyama::monitor::TRANSACTION_ID));
     EXPECT_NE(std::string::npos, result.find(tateyama::monitor::SQL));
     EXPECT_NE(std::string::npos, result.find(R"( "select 1")"));
@@ -105,7 +105,7 @@ TEST_F(monitor_request_test, sql_t_s) {
     monitor_->request_extract_sql(transaction_id, sql);
     std::string result = ss_.str();
     std::cout << result << std::endl;
-    EXPECT_TRUE(validate_json(result));
+    EXPECT_TRUE(validate_json_regular(result));
     EXPECT_NE(std::string::npos, result.find(tateyama::monitor::TRANSACTION_ID));
     EXPECT_NE(std::string::npos, result.find(R"( "TID-xxxx")"));
     EXPECT_NE(std::string::npos, result.find(tateyama::monitor::SQL));
