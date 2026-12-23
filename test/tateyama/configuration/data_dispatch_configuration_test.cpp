@@ -86,19 +86,17 @@ TEST(data_dispatch_configuration_test, defaults_and_overrides) {
     auto* section = defaults.get_section("data_dispatch");
     ASSERT_NE(nullptr, section);
     EXPECT_EQ(false, section->get<bool>("enabled"));
-    EXPECT_EQ("", section->get<std::string>("dds_id").value_or(""));
     EXPECT_EQ(false, section->get<bool>("dev_dummy_compiler"));
 
-    std::stringstream ss{"[data_dispatch]\nenabled=true\ndds_id=dds-1\n"};
+    std::stringstream ss{"[data_dispatch]\nenabled=true\n"};
     tateyama::api::configuration::whole configured{ss, tateyama::configuration::default_configuration()};
     auto* configured_section = configured.get_section("data_dispatch");
     EXPECT_EQ(true, configured_section->get<bool>("enabled"));
-    EXPECT_EQ("dds-1", configured_section->get<std::string>("dds_id"));
     EXPECT_EQ(false, configured_section->get<bool>("dev_dummy_compiler"));
 }
 
 TEST(data_dispatch_configuration_test, properties_are_known_configuration_properties) {
-    temporary_ini input{"[data_dispatch]\nenabled=true\ndds_id=dds-1\ndev_dummy_compiler=true\n"};
+    temporary_ini input{"[data_dispatch]\nenabled=true\ndev_dummy_compiler=true\n"};
     error_log_capture capture{};
     // Use a real file: configuration validation does not run for the stream constructor.
     api::configuration::whole configured{input.path().string(), configuration::default_configuration()};

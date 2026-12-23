@@ -140,15 +140,13 @@ It runs on the gRPC server, so enable both:
 ```ini
 [data_dispatch]
 enabled=true
-dds_id=dds-1
 
 [grpc_server]
 enabled=true
 ```
 
-`dds_id` identifies this DDS in transfer tickets, and must match the job
-scheduler configuration. `dev_dummy_compiler=true` uses a dummy DISPATCH
-compiler for internal verification only. Clients are authenticated with the
+`dev_dummy_compiler=true` uses a dummy DISPATCH compiler for internal
+verification only. Clients are authenticated with the
 `[authentication]` settings, in the same way as the other endpoints.
 
 ## License
