@@ -132,6 +132,23 @@ a disabled coordinator ignores the client settings. The worker role requires
 the gRPC server. Apply role changes by restarting the server.
 
 
+## Data dispatch configuration
+
+The data dispatch service (DDS) for distributed shuffle is disabled by default.
+It runs on the gRPC server, so enable both:
+
+```ini
+[data_dispatch]
+enabled=true
+
+[grpc_server]
+enabled=true
+```
+
+`dev_dummy_compiler=true` uses a dummy DISPATCH compiler for internal
+verification only. Clients are authenticated with the
+`[authentication]` settings, in the same way as the other endpoints.
+
 ## License
 
 [Apache License, Version 2.0](http://www.apache.org/licenses/LICENSE-2.0)

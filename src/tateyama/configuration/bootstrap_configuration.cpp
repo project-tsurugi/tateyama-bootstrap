@@ -98,6 +98,10 @@ static constexpr std::string_view default_configuration {  // NOLINT
         "secure=false\n"
         "root_cert=grpc_default\n"
 
+    "[data_dispatch]\n"
+        "enabled=false\n"
+        "dev_dummy_compiler=false\n"
+
     "[blob_relay]\n"
         "enabled=true\n"
         "session_store=var/blob/sessions\n"
